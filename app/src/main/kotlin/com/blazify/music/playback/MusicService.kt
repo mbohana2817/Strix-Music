@@ -6470,6 +6470,7 @@ class MusicService :
     }
 
     companion object {
+        const val EXTRA_IOS_BUBBLE_THEME = "extra_ios_bubble_theme"
         // Set by MainActivity when the app is opened by a link that plays something, and read
         // once by the next service start. A time rather than a flag, so one left behind by a
         // start that found the service already running can't skip a later, ordinary restore.
