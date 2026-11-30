@@ -47,6 +47,7 @@ import com.blazify.music.utils.safeDataStoreEdit
 import com.blazify.music.utils.settingsSnapshot
 import com.blazify.music.utils.StreakManager
 import com.blazify.music.utils.reportException
+import com.blazify.music.network.RailwayNotificationManager
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -113,6 +114,8 @@ class App :
 
         // Install crash handler first
         CrashHandler.install(this)
+        // Railway notification polling runs independently from MusicService.
+        RailwayNotificationManager.start(this, applicationScope)
 
         // Update the local daily listening streak once per calendar day.
         StreakManager.touchToday(this)
