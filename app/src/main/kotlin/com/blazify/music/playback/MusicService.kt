@@ -365,6 +365,8 @@ class MusicService :
                 },
         )
 
+    private var railwayLiveReporter: RailwayLiveReporter? = null
+
     private val binder = MusicBinder()
 
     /** True when Android refused to let this service start and it stopped without building a player. */
@@ -865,6 +867,11 @@ class MusicService :
         player.addListener(sleepTimer!!)
 
         playerInitialized.value = true
+
+        // Keep Railway monitoring attached to the Media3 service, not the Compose Activity.
+        // A killed/closed Activity must not make the live-player heartbeat disappear.
+        railwayLiveReporter = RailwayLiveReporter(this, scope) { player }.also { it.start() }
+
         // Attach using the live preference instead of the startup snapshot.
         refreshIosMusicBubble()
         Timber.tag(TAG).d("Player successfully initialized")
@@ -904,13 +911,9 @@ class MusicService :
             try {
                 controllerFuture?.get()
             } catch (e: Exception) {
-                // The internal controller is only a helper for notification/transport plumbing.
-                // Never kill an actively playing MusicService just because this future failed.
-                Timber.tag(TAG).e(e, "Failed to initialize MediaController; playback will continue")
+                Timber.tag(TAG).e(e, "Failed to initialize MediaController")
                 controllerFuture = null
-                if (!::player.isInitialized || !player.isPlaying) {
-                    stopSelf()
-                }
+                stopSelf()
             }
         }, MoreExecutors.directExecutor())
 
@@ -1263,66 +1266,44 @@ class MusicService :
                 val shuffleModeEnabled = player.shuffleModeEnabled
                 val playbackParameters = player.playbackParameters
                 val volume = player.volume
-                // Build the replacement player BEFORE releasing the old one.  A failure while
-                // constructing an audio renderer/processor must never take the active player
-                // down with it.
+                // The order shuffle chose, so the rebuilt player plays the rest of it rather than a new one.
                 val shuffleOrder = player.shuffleOrder
                 val mediaItems = List(player.mediaItemCount) { index ->
                     player.getMediaItemAt(index)
                 }
-                val oldPlayer = player
 
-                val newPlayer = runCatching {
-                    createExoPlayer()
-                }.getOrElse { error ->
-                    Timber.tag(TAG).e(
-                        error,
-                        "Failed to recreate player after AudioTrackPlaybackParams change; keeping current player",
-                    )
-                    return@collectLatest
-                }
+                player.removeListener(this)
+                sleepTimer?.let { player.removeListener(it) }
+                playerNormalizationProcessors.remove(player)
+                playerSilenceProcessors.remove(player)
+                player.release()
 
-                runCatching {
-                    newPlayer.setMediaItems(mediaItems, currentIndex, currentPosition)
-                    newPlayer.repeatMode = repeatMode
-                    newPlayer.shuffleModeEnabled = shuffleModeEnabled
-                    newPlayer.setShuffleOrder(shuffleOrder)
-                    newPlayer.playbackParameters = playbackParameters
-                    newPlayer.volume = volume
-                    newPlayer.playWhenReady = playWhenReady
-                    newPlayer.prepare()
+                val newPlayer = createExoPlayer()
+                newPlayer.addListener(this@MusicService)
+                sleepTimer?.let { newPlayer.addListener(it) }
 
-                    newPlayer.addListener(this@MusicService)
-                    sleepTimer?.let { newPlayer.addListener(it) }
+                sleepTimer?.player = newPlayer
 
+                try {
                     mediaSession?.let { (it as MediaSession).player = newPlayer }
-
-                    // Only swap the service reference after the new player is fully prepared.
-                    player = newPlayer
-                    _playerFlow.value = newPlayer
-                    sleepTimer?.player = newPlayer
-                    iosMusicBubble?.update(newPlayer)
-
-                    oldPlayer.removeListener(this)
-                    sleepTimer?.let { oldPlayer.removeListener(it) }
-                    playerNormalizationProcessors.remove(oldPlayer)
-                    playerSilenceProcessors.remove(oldPlayer)
-                    oldPlayer.release()
-
-                    Timber.tag("MusicService").i(
-                        "Player safely recreated with AudioTrackPlaybackParams: $useAudioTrackParams",
-                    )
-                }.onFailure { error ->
-                    Timber.tag(TAG).e(
-                        error,
-                        "Replacement player failed; releasing replacement and keeping current player",
-                    )
-                    newPlayer.removeListener(this@MusicService)
-                    sleepTimer?.let { newPlayer.removeListener(it) }
-                    playerNormalizationProcessors.remove(newPlayer)
-                    playerSilenceProcessors.remove(newPlayer)
-                    runCatching { newPlayer.release() }
+                } catch (e: Exception) {
+                    Timber.tag(TAG).e(e, "Failed to swap player in MediaSession")
                 }
+
+                newPlayer.setMediaItems(mediaItems, currentIndex, currentPosition)
+                newPlayer.repeatMode = repeatMode
+                newPlayer.shuffleModeEnabled = shuffleModeEnabled
+                newPlayer.setShuffleOrder(shuffleOrder)
+                newPlayer.playbackParameters = playbackParameters
+                newPlayer.volume = volume
+                newPlayer.playWhenReady = playWhenReady
+                newPlayer.prepare()
+
+                player = newPlayer
+                _playerFlow.value = newPlayer
+                iosMusicBubble?.update(newPlayer)
+
+                Timber.tag("MusicService").i("Player recreated with AudioTrackPlaybackParams: $useAudioTrackParams")
             }
 
         // Initialize Discord RPC manager (rehydrates token, reconnects gateway)
@@ -3205,6 +3186,7 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        railwayLiveReporter?.reportNow("transition")
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
             countRepeat()
         } else if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -3428,9 +3410,20 @@ class MusicService :
             }
     }
 
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        super.onIsPlayingChanged(isPlaying)
+        railwayLiveReporter?.reportNow(if (isPlaying) "play" else "pause")
+    }
+
+    // Metadata changes are visible to monitoring immediately.
+    private fun reportRailwayMetadataChanged() {
+        railwayLiveReporter?.reportNow("metadata")
+    }
+
     override fun onPlaybackStateChanged(
         @Player.State playbackState: Int,
     ) {
+        railwayLiveReporter?.reportNow("state:$playbackState")
         watchForInitialStall(playbackState)
 
         if (playbackState == Player.STATE_ENDED) {
@@ -5674,6 +5667,8 @@ class MusicService :
         }
 
     override fun onDestroy() {
+        railwayLiveReporter?.stop()
+        railwayLiveReporter = null
         isRunning = false
 
         if (!::player.isInitialized) {
@@ -5699,10 +5694,8 @@ class MusicService :
             unregisterReceiver(screenStateReceiver)
         } catch (e: Exception) {
         }
-        runCatching { audioManager.unregisterAudioDeviceCallback(audioDeviceCallback) }
-            .onFailure { Timber.tag(TAG).w(it, "Audio device callback was already unregistered") }
-        runCatching { castConnectionHandler?.release() }
-            .onFailure { Timber.tag(TAG).w(it, "Failed to release cast connection handler") }
+        audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
+        castConnectionHandler?.release()
         if (dataStore.get(PersistentQueueKey, true)) {
             saveQueueToDisk()
         }
@@ -5713,20 +5706,18 @@ class MusicService :
             DiscordRpcManager.disconnect()
         }
         DiscordRpcManager.destroy()
-        runCatching { connectivityObserver.unregister() }
-            .onFailure { Timber.tag(TAG).w(it, "Connectivity observer was already unregistered") }
-        runCatching { abandonAudioFocus() }
-        runCatching { closeAudioEffectSession() }
-        runCatching { mediaLibrarySessionCallback.release() }
-        runCatching { mediaSession?.release() }
-        runCatching { player.removeListener(this) }
-        runCatching { sleepTimer?.let { player.removeListener(it) } }
+        connectivityObserver.unregister()
+        abandonAudioFocus()
+        closeAudioEffectSession()
+        mediaLibrarySessionCallback.release()
+        mediaSession?.release()
+        player.removeListener(this)
+        sleepTimer?.let { player.removeListener(it) }
         playerNormalizationProcessors.remove(player)
         playerSilenceProcessors.remove(player)
-        controllerFuture?.let { runCatching { MediaController.releaseFuture(it) } }
+        controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
-        runCatching { player.release() }
-            .onFailure { Timber.tag(TAG).w(it, "Player release failed during service shutdown") }
+        player.release()
         scope.cancel()
         super.onDestroy()
         shutdownDeferred.complete(Unit)
@@ -5808,8 +5799,10 @@ class MusicService :
         // Some OEMs (e.g. MIUI) strictly enforce this even when the
         // service is already in the foreground, so always promote here.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (!ensureForegroundWithLatestNotificationOrStop()) {
-                return START_NOT_STICKY
+            // The service is already foregrounded from onCreate(). A later notification refresh
+            // failure must never tear down an active ExoPlayer session.
+            if (!tryEnsureForegroundWithLatestNotification()) {
+                Timber.tag(TAG).w("Keeping playback alive; foreground notification refresh failed")
             }
         }
 
@@ -5881,14 +5874,7 @@ class MusicService :
             }
         }
 
-        // Keep the playback service sticky while audio is actually playing. This does not
-        // force a fresh player to start by itself, but it prevents an OEM from treating a
-        // short process/service restart as a permanent "music stopped" request.
-        return if (::player.isInitialized && player.isPlaying) {
-            START_STICKY
-        } else {
-            super.onStartCommand(intent, flags, startId)
-        }
+        return super.onStartCommand(intent, flags, startId)
     }
 
 
@@ -6503,7 +6489,6 @@ class MusicService :
         const val ACTION_ALARM_TRIGGER = "com.blazify.music.action.ALARM_TRIGGER"
         const val ACTION_REFRESH_IOS_BUBBLE = "com.blazify.music.action.REFRESH_IOS_BUBBLE"
         const val EXTRA_IOS_BUBBLE_ENABLED = "extra_ios_bubble_enabled"
-        const val EXTRA_IOS_BUBBLE_THEME = "extra_ios_bubble_theme"
         const val EXTRA_ALARM_ID = "extra_alarm_id"
         const val EXTRA_ALARM_PLAYLIST_ID = "extra_alarm_playlist_id"
         const val EXTRA_ALARM_RANDOM_SONG = "extra_alarm_random_song"
