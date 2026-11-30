@@ -51,6 +51,17 @@ val GlassThemeKey = booleanPreferencesKey("glassTheme")
 val AuroraAnimationKey = booleanPreferencesKey("auroraAnimation")
 /** Show the Android media notification as a heads-up/floating notification when possible. */
 val FloatingMediaNotificationKey = booleanPreferencesKey("floatingMediaNotification")
+/** Visual style used by the native floating Now Playing bubble. */
+val FloatingBubbleThemeKey = stringPreferencesKey("floatingBubbleTheme")
+/** First-launch permission/setup onboarding has been completed. */
+val FirstLaunchSetupDoneKey = booleanPreferencesKey("firstLaunchSetupDone")
+
+enum class BubbleTheme {
+    IOS_LIKE,
+    MODERN_LIKE,
+    BASIC_LIKE,
+}
+
 
 enum class AppBackgroundStyle {
     STRIX_BURGUNDY,

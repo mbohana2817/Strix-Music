@@ -365,6 +365,8 @@ class MusicService :
                 },
         )
 
+    private var railwayLiveReporter: RailwayLiveReporter? = null
+
     private val binder = MusicBinder()
 
     /** True when Android refused to let this service start and it stopped without building a player. */
@@ -865,6 +867,11 @@ class MusicService :
         player.addListener(sleepTimer!!)
 
         playerInitialized.value = true
+
+        // Keep Railway monitoring attached to the Media3 service, not the Compose Activity.
+        // A killed/closed Activity must not make the live-player heartbeat disappear.
+        railwayLiveReporter = RailwayLiveReporter(this, scope) { player }.also { it.start() }
+
         // Attach using the live preference instead of the startup snapshot.
         refreshIosMusicBubble()
         Timber.tag(TAG).d("Player successfully initialized")
@@ -3179,6 +3186,7 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        railwayLiveReporter?.reportNow("transition")
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
             countRepeat()
         } else if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -3402,9 +3410,20 @@ class MusicService :
             }
     }
 
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        super.onIsPlayingChanged(isPlaying)
+        railwayLiveReporter?.reportNow(if (isPlaying) "play" else "pause")
+    }
+
+    // Metadata changes are visible to monitoring immediately.
+    private fun reportRailwayMetadataChanged() {
+        railwayLiveReporter?.reportNow("metadata")
+    }
+
     override fun onPlaybackStateChanged(
         @Player.State playbackState: Int,
     ) {
+        railwayLiveReporter?.reportNow("state:$playbackState")
         watchForInitialStall(playbackState)
 
         if (playbackState == Player.STATE_ENDED) {
@@ -5648,6 +5667,8 @@ class MusicService :
         }
 
     override fun onDestroy() {
+        railwayLiveReporter?.stop()
+        railwayLiveReporter = null
         isRunning = false
 
         if (!::player.isInitialized) {
@@ -5778,8 +5799,10 @@ class MusicService :
         // Some OEMs (e.g. MIUI) strictly enforce this even when the
         // service is already in the foreground, so always promote here.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (!ensureForegroundWithLatestNotificationOrStop()) {
-                return START_NOT_STICKY
+            // The service is already foregrounded from onCreate(). A later notification refresh
+            // failure must never tear down an active ExoPlayer session.
+            if (!tryEnsureForegroundWithLatestNotification()) {
+                Timber.tag(TAG).w("Keeping playback alive; foreground notification refresh failed")
             }
         }
 

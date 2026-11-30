@@ -21,6 +21,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import android.os.IBinder
+import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.view.Choreographer
@@ -64,6 +65,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -91,6 +94,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
@@ -160,6 +164,7 @@ import com.blazify.music.constants.DisableScreenshotKey
 import com.blazify.music.constants.DynamicThemeKey
 import com.blazify.music.constants.EnableHighRefreshRateKey
 import com.blazify.music.constants.EnableLandscapeScalingKey
+import com.blazify.music.constants.FirstLaunchSetupDoneKey
 import androidx.datastore.preferences.core.edit
 import com.blazify.music.constants.LastSeenVersionKey
 import com.blazify.music.constants.UpdateDeclinedAtKey
@@ -586,6 +591,10 @@ class MainActivity : ComponentActivity() {
                     syncUtils = syncUtils,
                 )
 
+                if (savedInstanceState == null && !showStrixSplash) {
+                    StrixFirstLaunchSetup()
+                }
+
                 AnimatedVisibility(
                     visible = showStrixSplash,
                     enter = fadeIn(tween(180)),
@@ -596,6 +605,160 @@ class MainActivity : ComponentActivity() {
             }
 
 
+        }
+    }
+
+    @Composable
+    private fun StrixFirstLaunchSetup() {
+        val scope = rememberCoroutineScope()
+        var setupDone by remember { mutableStateOf<Boolean?>(null) }
+        var step by rememberSaveable { mutableIntStateOf(0) }
+
+        LaunchedEffect(Unit) {
+            setupDone = dataStore.data.first()[FirstLaunchSetupDoneKey] == true
+        }
+
+        if (setupDone != false) return
+
+        val permissionLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+        ) { _ -> step = 1 }
+
+        val needsNotification = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this@MainActivity,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+
+        val audioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        val needsAudio = ContextCompat.checkSelfPermission(
+            this@MainActivity,
+            audioPermission,
+        ) != PackageManager.PERMISSION_GRANTED
+
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { /* first-launch setup is intentional; use Nanti */ },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xB80A0B10))
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(30.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xF21A1B22)),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            text = "Siapkan Strix Music",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = when (step) {
+                                0 -> "Beberapa izin diperlukan agar musik, notifikasi, dan pemutar latar belakang bekerja dengan normal."
+                                1 -> "Aktifkan perlindungan background agar Android tidak mudah menghentikan Strix saat layar mati."
+                                else -> "Bubble adalah fitur opsional untuk mengontrol musik dari atas aplikasi lain."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = .72f),
+                        )
+
+                        val items = when (step) {
+                            0 -> listOf("Notifikasi media & update", "Akses musik di perangkat")
+                            1 -> listOf("Background playback", "Battery optimization")
+                            else -> listOf("Floating Music Bubble", "Kontrol Now Playing")
+                        }
+                        items.forEach { item ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("✓", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+                                Spacer(Modifier.width(10.dp))
+                                Text(item, color = Color.White.copy(alpha = .88f))
+                            }
+                        }
+
+                        if (step == 0) {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    val permissions = buildList {
+                                        if (needsNotification) add(Manifest.permission.POST_NOTIFICATIONS)
+                                        if (needsAudio) add(audioPermission)
+                                    }
+                                    if (permissions.isEmpty()) step = 1
+                                    else permissionLauncher.launch(permissions.toTypedArray())
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                            ) {
+                                Text(if (needsNotification || needsAudio) "Lanjutkan" else "Sudah Aktif")
+                            }
+                        } else if (step == 1) {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    try {
+                                        startActivity(
+                                            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                                                .setData("package:$packageName".toUri())
+                                        )
+                                    } catch (_: Exception) {
+                                        startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                            ) {
+                                Text("Izinkan Background")
+                            }
+                            TextButton(
+                                onClick = { step = 2 },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Nanti") }
+                        } else {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    if (!Settings.canDrawOverlays(this@MainActivity)) {
+                                        startActivity(
+                                            Intent(
+                                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                "package:$packageName".toUri(),
+                                            )
+                                        )
+                                    } else {
+                                        scope.launch {
+                                            safeDataStoreEdit { it[FirstLaunchSetupDoneKey] = true }
+                                            setupDone = true
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                            ) {
+                                Text(if (Settings.canDrawOverlays(this@MainActivity)) "Selesai" else "Aktifkan Bubble")
+                            }
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        safeDataStoreEdit { it[FirstLaunchSetupDoneKey] = true }
+                                        setupDone = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Lewati Bubble") }
+                        }
+                    }
+                }
+            }
         }
     }
 
