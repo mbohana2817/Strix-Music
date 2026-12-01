@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.blazify.music.R
+import com.blazify.music.playback.RailwayLiveAlertController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -121,12 +122,23 @@ object RailwayNotificationManager {
                 return
             }
 
+            val finalTitle = title.ifEmpty { "Strix Music" }
+            val finalMessage = message.ifEmpty {
+                "Ada informasi baru dari Strix Music."
+            }
+
+            // Custom iOS-style floating Railway alert.
+            RailwayLiveAlertController.show(
+                context = context,
+                title = finalTitle,
+                message = finalMessage,
+            )
+
+            // Android system notification tetap sebagai fallback.
             showNotification(
                 context = context,
-                title = title.ifEmpty { "Strix Music" },
-                message = message.ifEmpty {
-                    "Ada informasi baru dari Strix Music."
-                },
+                title = finalTitle,
+                message = finalMessage,
             )
 
             lastUpdatedAt = updatedAt
