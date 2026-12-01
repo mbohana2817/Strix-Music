@@ -186,7 +186,9 @@ fun ListenTogetherScreen(
                 is ListenTogetherEvent.RoomCreated -> {
                     isCreatingRoom = false
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    val clip = android.content.ClipData.newPlainText("ListenTogetherRoom", event.roomCode)
+                    val displayRoomCode = if (event.roomCode.startsWith("STRIX-", ignoreCase = true)) event.roomCode.uppercase() else "STRIX-${event.roomCode}"
+                    val clip = android.content.ClipData.newPlainText("ListenTogetherRoom", displayRoomCode)
+                    Toast.makeText(context, "Room: $displayRoomCode", Toast.LENGTH_LONG).show()
                     clipboard.setPrimaryClip(clip)
                 }
 
@@ -312,7 +314,7 @@ fun ListenTogetherScreen(
             roomState?.let { room ->
                 item {
                     RoomStatusCard(
-                        roomCode = room.roomCode,
+                        roomCode = if (room.roomCode.startsWith("STRIX-", ignoreCase = true)) room.roomCode.uppercase() else "STRIX-${room.roomCode}",
                         isHost = isHost,
                         context = context,
                     )
@@ -424,7 +426,7 @@ fun ListenTogetherScreen(
                             isCreatingRoom = false
                             joinErrorMessage = null
                             listenTogetherManager.connect()
-                            listenTogetherManager.joinRoom(roomCodeInput, finalUsername)
+                            listenTogetherManager.joinRoom(roomCodeInput.removePrefix("STRIX-").removePrefix("strix-").trim(), finalUsername)
                         } else {
                             Toast.makeText(context, R.string.error_username_empty, Toast.LENGTH_SHORT).show()
                         }

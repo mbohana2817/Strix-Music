@@ -1658,7 +1658,8 @@ class ListenTogetherClient
             storedUsername = username
 
             if (_connectionState.value == ConnectionState.CONNECTED) {
-                sendMessage(MessageTypes.JOIN_ROOM, JoinRoomPayload(roomCode.uppercase(), username))
+                val normalizedRoomCode = roomCode.trim().removePrefix("STRIX-").removePrefix("strix-")
+                sendMessage(MessageTypes.JOIN_ROOM, JoinRoomPayload(normalizedRoomCode.uppercase(), username))
             } else {
                 log(LogLevel.INFO, "Not connected, queueing join room action")
                 pendingAction = PendingAction.JoinRoom(roomCode, username)
