@@ -50,3 +50,13 @@ AGENTS.md
 
 # Claude Code session files (launch configs, worktrees)
 .claude/
+
+# Signing credentials
+*.jks
+*.keystore
+keystore-base64.txt
+
+# Signing credentials
+*.jks
+*.keystore
+keystore-base64.txt
