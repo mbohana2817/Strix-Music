@@ -1,0 +1,29 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -e
+
+echo "Membuat signing key baru..."
+
+STORE_PASS=$(openssl rand -hex 24)
+KEY_PASS="$STORE_PASS"
+
+rm -f bitchord-release.jks
+
+keytool -genkeypair -noprompt \
+  -keystore bitchord-release.jks \
+  -storetype JKS \
+  -alias bitchord \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 10000 \
+  -storepass "$STORE_PASS" \
+  -keypass "$KEY_PASS" \
+  -dname "CN=Strix Music, OU=Development, O=Strix, L=Cirebon, ST=West Java, C=ID"
+
+base64 -w 0 bitchord-release.jks | gh secret set KEYSTORE_BASE64
+printf '%s' "$STORE_PASS" | gh secret set KEYSTORE_PASSWORD
+printf '%s' "bitchord" | gh secret set KEY_ALIAS
+printf '%s' "$KEY_PASS" | gh secret set KEY_PASSWORD
+
+echo "Signing key baru berhasil dibuat dan dikirim ke GitHub."
+echo "Password tersimpan di GitHub Secrets."
+echo "Jangan hapus keystore ini karena dibutuhkan untuk update aplikasi."

@@ -1,0 +1,62 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -e
+
+echo "=== STRIX MUSIC SIGNING SETUP ==="
+
+command -v gh >/dev/null || { echo "GitHub CLI belum terpasang"; exit 1; }
+gh auth status >/dev/null || { echo "Login GitHub dahulu"; exit 1; }
+
+echo
+echo "Masukkan password keystore:"
+read -rsp "Store password: " STORE_PASS
+echo
+read -rsp "Key password: " KEY_PASS
+echo
+
+echo
+echo "[1/4] Memeriksa keystore..."
+
+keytool -list -keystore bitchord-release.jks \
+  -storepass "$STORE_PASS" >/dev/null
+
+TYPE=$(keytool -list -keystore bitchord-release.jks \
+  -storepass "$STORE_PASS" 2>/dev/null | grep "Keystore type:" | awk '{print $3}')
+
+if [ "$TYPE" != "JKS" ]; then
+  echo "Mengonversi $TYPE menjadi JKS..."
+  keytool -importkeystore -noprompt \
+    -srckeystore bitchord-release.jks \
+    -srcstoretype "$TYPE" \
+    -srcstorepass "$STORE_PASS" \
+    -srcalias bitchord \
+    -destkeystore bitchord-release-temp.jks \
+    -deststoretype JKS \
+    -deststorepass "$STORE_PASS" \
+    -destalias bitchord \
+    -destkeypass "$KEY_PASS"
+
+  mv bitchord-release-temp.jks bitchord-release.jks
+fi
+
+keytool -list -keystore bitchord-release.jks \
+  -storetype JKS -storepass "$STORE_PASS" >/dev/null
+
+echo "[2/4] Mengirim keystore ke GitHub Secrets..."
+base64 -w 0 bitchord-release.jks | gh secret set KEYSTORE_BASE64
+printf '%s' "$STORE_PASS" | gh secret set KEYSTORE_PASSWORD
+printf '%s' "bitchord" | gh secret set KEY_ALIAS
+printf '%s' "$KEY_PASS" | gh secret set KEY_PASSWORD
+
+echo "[3/4] Menyimpan perubahan Git..."
+git add .gitignore
+
+if ! git diff --cached --quiet; then
+  git commit -m "Configure signing credential exclusions"
+  git push origin main
+else
+  echo "Tidak ada perubahan Git yang perlu dikirim."
+fi
+
+echo "[4/4] Selesai!"
+echo "Secrets sudah dikirim. Periksa GitHub Actions untuk status build."
+unset STORE_PASS KEY_PASS

@@ -1,0 +1,28 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -e
+
+cd "$(dirname "$0")"
+
+if [ ! -d .git ]; then
+  echo "Git belum disiapkan. Jalankan: bash setup-termux.sh"
+  exit 1
+fi
+
+if ! git remote get-url origin >/dev/null 2>&1; then
+  echo "Remote GitHub belum disetel. Jalankan: bash setup-termux.sh"
+  exit 1
+fi
+
+git add -A
+if git diff --cached --quiet; then
+  echo "Tidak ada perubahan. Repository sudah terbaru."
+  exit 0
+fi
+
+STAMP="$(date '+%Y-%m-%d %H:%M:%S')"
+git -c user.name="Han" -c user.email="han@users.noreply.github.com" commit -m "Update project: $STAMP"
+git push origin main
+
+echo
+echo "Berhasil push ke GitHub."
+echo "Jika workflow aktif pada branch main, GitHub Actions akan mulai build otomatis."
