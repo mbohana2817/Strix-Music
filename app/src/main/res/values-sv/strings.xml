@@ -184,7 +184,7 @@
     <string name="widget_previous">Föregående</string>
     <string name="widget_artwork">Albumomslag</string>
     <string name="widget_nothing_played">Inget spelat ännu</string>
-    <string name="widget_open_Strix Music">Öppna Strix Music</string>
+    <string name="widget_open_Strix_Music">Öppna Strix Music</string>
     <string name="widget_preview_title">Låttitel</string>
     <string name="widget_preview_artist">Artist</string>
     <string name="widget_pill_label">Spelar nu 4×1</string>
@@ -528,7 +528,7 @@
     <string name="shared_link">Delad länk</string>
     <string name="opened_file">Öppnad fil</string>
     <string name="radio_started">%1$s-radio startad</string>
-    <string name="saved_to_Strix Music_folder">Sparad till Musik/Strix Music</string>
+    <string name="saved_to_Strix_Music_folder">Sparad till Musik/Strix Music</string>
     <string name="nothing_downloading">Inget laddas ner</string>
     <string name="nothing_to_explore">Inget att utforska just nu</string>
     <string name="no_youtube_music_results">Inga resultat från YouTube Music</string>
@@ -892,7 +892,7 @@
     </plurals>
     <string name="no_local_albums">Inget här tillhör ett album eller en spellista ännu. Ladda ner ett komplett album eller en spellista så visas det här.</string>
     <string name="play_your_replay">Spela din Replay</string>
-    <string name="counted_on_device_with_Strix Music">Räknat på den här enheten med Strix Music</string>
+    <string name="counted_on_device_with_Strix_Music">Räknat på den här enheten med Strix Music</string>
     <string name="this_month">Den här månaden</string>
     <string name="replay_this_week">Den här veckan</string>
     <string name="replay_period_weekly">Veckovis</string>
