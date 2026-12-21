@@ -1,0 +1,52 @@
+SETUP TERMUX + GITHUB
+
+1. Pindahkan folder BitChord-main ke folder kerja Termux, misalnya:
+   ~/BitChord-main
+
+2. Masuk ke folder:
+   cd ~/BitChord-main
+
+3. Jalankan setup:
+   bash setup-termux.sh
+
+   Default repository:
+   https://github.com/mbohana2817/Strix-Music.git
+
+   Jika repository tujuan berbeda:
+   bash setup-termux.sh https://github.com/USERNAME/REPO.git
+
+4. Push pertama:
+   git push -u origin main
+
+   Saat diminta login HTTPS, username = username GitHub dan password = GitHub Personal
+   Access Token (PAT), bukan password akun. Buat token dengan akses Contents: Read and write
+   untuk repository tujuan. Jangan bagikan token dan jangan simpan token di script.
+
+5. Untuk update berikutnya:
+   ./update
+
+WORKFLOW BUILD
+
+Workflow yang sudah ada di .github/workflows/android.yml berjalan saat ada push ke main
+dan bisa dijalankan manual dari tab Actions. Workflow saat ini membangun:
+- assembleProdRelease
+- APK Wear OS
+- APK Android TV
+
+Workflow tersebut membutuhkan GitHub Actions Secrets:
+- LASTFM_API_KEY
+- LASTFM_SECRET
+- LISTEN_TOGETHER_SERVER
+- ADDON_AUTH_SERVER
+- KEYSTORE_BASE64
+- KEYSTORE_PASSWORD
+- KEY_ALIAS
+- KEY_PASSWORD
+
+Tambahkan secrets di GitHub:
+Repository > Settings > Secrets and variables > Actions > New repository secret.
+
+Catatan:
+- Pastikan repository tujuan benar dan akun/token punya izin push.
+- Jangan commit file keystore, token, atau local.properties yang berisi rahasia.
+- Nama proyek di arsip sumber masih BitChord; workflow juga masih membangun varian prod BitChord.
