@@ -3,11 +3,11 @@
 <br/>
 <br/>
 
-<img src="Logo.png" alt="BitChord app icon" width="200" />
+<img src="Logo.png" alt="Strix Music app icon" width="200" />
 
-# BitChord
+# Strix Music
 
-### Aesthetic YouTube Music Client
+### Music Player for Android
 
 <br/>
 
@@ -28,7 +28,7 @@
 </div>
 
 > [!IMPORTANT]
-> BitChord is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
+> Strix Music is an independent third-party music player. It is not affiliated with, endorsed by, or connected to YouTube or Google. Use it at your own discretion.
 
 ---
 
@@ -123,7 +123,7 @@ We welcome contributions to BitChord! Please review our [Contributing Guide](CON
 
 <h1><a id="support"></a>Support</h1>
 
-BitChord is free and always will be — if it's earned a spot in your rotation, you can chip in here:
+Strix Music is free and always will be — if it's earned a spot in your rotation, you can chip in here:
 
 <a href="https://ko-fi.com/kushagrasinghx" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/kofi-singular-alt/cozy.svg" alt="Support me on Ko-fi" height="55"/></a>
 <a href="https://paypal.me/kuxhagrasingh" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/paypal-plural/cozy.svg" alt="Support us on PayPal" height="55"/></a>
@@ -139,7 +139,7 @@ BitChord is free and always will be — if it's earned a spot in your rotation, 
 
 <h1><a id="disclaimer"></a>Disclaimer & Legal Notice</h1>
 
-BitChord is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
+Strix Music is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
 
 * **No Media Hosting:** BitChord does not host, upload, or store copyrighted music files. It operates strictly as an interface to scan local device storage or stream media directly from public, public-facing, or user-authenticated APIs.
 * **Fair Use & API Usage:** This software is created solely for personal research, educational, and fair-use purposes. The user is entirely responsible for ensuring their usage aligns with their local copyright laws and YouTube Terms of Service.
@@ -157,3 +157,16 @@ BitChord is an independent, community-driven third-party audio player and client
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
 
 </div>
+
+
+---
+
+## Strix Music project identity
+
+- **App name:** Strix Music
+- **Developer:** Muhammad Bohana
+- **Location:** Cirebon, Indonesia
+- **Base project:** BitChord source tree, retained under its original GPLv3 license and notices.
+- **Reference app:** Auralys 4.3.5 APK, used for feature comparison only.
+
+The Auralys upload is an APK rather than its original source project. Its implementation cannot be safely merged wholesale into this source tree. Feature parity is therefore tracked separately and must be implemented and tested feature by feature.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">بیت‌کورد</string>
+    <string name="app_name">Strix Music</string>
     <string name="playback_channel_name">در حال پخش</string>
     <string name="download_channel_name">دانلودها</string>
     <string name="download_channel_description">آهنگ‌هایی که در پوشهٔ موسیقی شما ذخیره می‌شوند</string>
@@ -191,7 +191,7 @@
     <string name="widget_previous">قبلی</string>
     <string name="widget_artwork">تصویر آلبوم</string>
     <string name="widget_nothing_played">هنوز چیزی پخش نشده است</string>
-    <string name="widget_open_bitchord">باز کردن بیت‌کورد</string>
+    <string name="widget_open_Strix Music">باز کردن بیت‌کورد</string>
     <string name="widget_preview_title">عنوان آهنگ</string>
     <string name="widget_preview_artist">هنرمند</string>
     <string name="widget_pill_label">در حال پخش ۴×۱</string>
@@ -550,7 +550,7 @@
     <string name="shared_link">پیوند اشتراک‌گذاری‌شده</string>
     <string name="opened_file">فایل بازشده</string>
     <string name="radio_started">رادیوی %1$s شروع شد</string>
-    <string name="saved_to_bitchord_folder">در Music/BitChord ذخیره شد</string>
+    <string name="saved_to_Strix Music_folder">در Music/Strix Music ذخیره شد</string>
     <string name="nothing_downloading">چیزی در حال دانلود نیست</string>
     <string name="nothing_to_explore">در حال حاضر چیزی برای کاوش نیست</string>
     <string name="no_youtube_music_results">نتیجه‌ای از یوتیوب موزیک یافت نشد</string>
@@ -952,7 +952,7 @@
     </plurals>
     <string name="no_local_albums">هنوز چیزی در اینجا متعلق به یک آلبوم یا لیست پخش نیست. یک آلبوم یا لیست پخش کامل را دانلود کنید تا اینجا نمایش داده شود.</string>
     <string name="play_your_replay">پخش بازپخش شما</string>
-    <string name="counted_on_device_with_bitchord">محاسبه‌شده روی این دستگاه با بیت‌کورد</string>
+    <string name="counted_on_device_with_Strix Music">محاسبه‌شده روی این دستگاه با بیت‌کورد</string>
     <string name="this_month">این ماه</string>
     <string name="replay_this_week">این هفته</string>
     <string name="replay_period_weekly">هفتگی</string>
@@ -1486,16 +1486,16 @@
     <string name="connect_pair_decline">فعلاً نه</string>
     <string name="connect_playing_on">در حال پخش روی %1$s</string>
     <string name="connect_to_pc">اتصال به رایانه</string>
-    <string name="connect_subtitle">پخش در BitChord دسکتاپ از طریق Wi-Fi، هات‌اسپات یا USB</string>
+    <string name="connect_subtitle">پخش در Strix Music دسکتاپ از طریق Wi-Fi، هات‌اسپات یا USB</string>
     <string name="connect_off">خاموش</string>
     <string name="connect_connected_to">متصل به %1$s</string>
     <string name="connect_paired_count">%1$d جفت‌شده</string>
     <string name="connect_visible">قابل مشاهده برای رایانه</string>
-    <string name="connect_visible_subtitle">به BitChord روی رایانه‌ای در این شبکه اجازه می‌دهد این گوشی را پیدا کند. فقط رایانه‌های جفت‌شده می‌توانند آن را کنترل کنند.</string>
+    <string name="connect_visible_subtitle">به Strix Music روی رایانه‌ای در این شبکه اجازه می‌دهد این گوشی را پیدا کند. فقط رایانه‌های جفت‌شده می‌توانند آن را کنترل کنند.</string>
     <string name="connect_this_phone">نام</string>
     <string name="connect_your_pcs">رایانه‌های شما</string>
     <string name="connect_no_pcs">هنوز رایانه‌ای جفت نشده است</string>
-    <string name="connect_how_to_pair">در رایانه، BitChord → Devices → Pair a phone را باز کنید و سپس کد را اینجا بپذیرید.</string>
+    <string name="connect_how_to_pair">در رایانه، Strix Music → Devices → Pair a phone را باز کنید و سپس کد را اینجا بپذیرید.</string>
     <string name="connect_peer_connected">متصل</string>
     <string name="connect_peer_playing">در حال پخش %1$s</string>
     <string name="connect_peer_away">در این شبکه نیست</string>

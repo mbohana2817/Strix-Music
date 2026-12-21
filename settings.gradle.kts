@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BitChord"
+rootProject.name = "Strix Music"
 include(":shared")
 include(":sharedUi")
 
